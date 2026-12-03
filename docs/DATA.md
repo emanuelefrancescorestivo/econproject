@@ -8,14 +8,25 @@ A row is "verified" only after a file has been opened and its schema recorded he
 |---|---|
 | OpenBilanci (openbilanci.it) | **verified**: territory list and harmonised accounts JSON, see below |
 | ISTAT municipality list (www.istat.it) | **verified**: `itcorr.sources.istat` |
-| OpenBDAP portal (openbdap.rgs.mef.gov.it) | reachable; its data catalogue is on bdap-opendata.rgs.mef.gov.it, **blocked by the container's network policy** (domain not yet allowed) |
+| OpenBDAP portal (openbdap.rgs.mef.gov.it) | **verified 2026-12-03**: bulk zips of every municipality's harmonised year-end accounts and synthetic indicators, per region and year, 2016-2025 (`itcorr.sources.bdap`, `scripts/fetch_bdap.py`); the main source from then on |
+| BDAP open-data catalogue (bdap-opendata.rgs.mef.gov.it) | allowed since 2026-12, but **down at the source**: HTTP 500, its database refusing connections; reported offline since 2026-09-03 (dataciviclab/bilancio-pubblico issue 25) |
 | Corte dei conti (www.corteconti.it) | reachable; the judgments database is on banchedati.corteconti.it, **blocked by the network policy** |
 | SIOPE (www.siope.it) | reachable; query interface only, no bulk files found yet |
 | Ministry of the Interior: Finanza Locale, elezionistorico | **refused by the site** ("Access Denied" to cloud addresses): download from a personal computer |
 | ANAC open data (dati.anticorruzione.it) | **refused by the site's firewall** ("Request Rejected"): download from a personal computer |
 | Supreme Court archive (www.italgiure.giustizia.it) | **connection reset by the site**: download from a personal computer |
 
-## OpenBilanci, as verified
+## OpenBDAP, as verified
+
+See the docstring of `itcorr.sources.bdap` for the details checked: two zips per
+region and year (accounts 16.8 MB and indicators 3.8 MB for Calabria 2019), 96
+and 16 members, semicolon CSVs in UTF-8 or cp1252, municipalities as entity type
+`ELCOMU`, the ISTAT code as province code plus municipality code. The accounts
+give commitments (*impegni*) and payments separately, so AUDIT item 10 is
+settled for this source. Licence not found on the portal without its script;
+data is not committed.
+
+## OpenBilanci, as verified (superseded by OpenBDAP for the panel)
 
 - Territories: `https://openbilanci.it/search/territori?q=` returns all 8,227
   municipalities known to the site, including abolished ones, with slug, name,

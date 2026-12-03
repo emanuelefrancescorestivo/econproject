@@ -32,11 +32,17 @@ is found, before or with the fix.
 9. **Abolished municipalities.** 370 OpenBilanci territories have no ISTAT code
    in the current list, mostly municipalities merged since. A panel that spans a
    merger needs ISTAT's register of administrative changes. Status: open.
-10. **Amounts.** Not yet established whether OpenBilanci's harmonised figures are
-    commitments or cash; compare one municipality against its published
-    *rendiconto* before modelling. Iezzi and Pauselli use commitments only, for
-    a stated reason (docs/LITERATURE.md); we follow unless there is a reason not
-    to. Status: open.
+10. **Amounts.** OpenBilanci's figures were never pinned down as commitments or
+    cash. The panel now comes from OpenBDAP, whose tables give commitments
+    (*Impegni*) and payments in separate columns; we use commitments, as Iezzi
+    and Pauselli do (docs/LITERATURE.md). Status: settled for OpenBDAP.
 11. **Crosswalk false matches.** A name-only match first mapped Calliano (AT),
     since renamed, onto Calliano (TN). Fixed by requiring the same region (from
     the finloc code); covered by a test. Status: fixed.
+12. **BDAP open-data catalogue down.** Found 2026-12-03: every page HTTP 500,
+    its CKAN API reporting its database refusing connections. The OpenBDAP
+    portal's bulk zips are used instead. Status: worked around.
+13. **ISTAT codes from OpenBDAP.** Province code plus municipality code matched
+    ISTAT's current list for all 404 Calabrian municipalities in 2019. Not yet
+    checked for Sardinia, whose provinces were redrawn in 2016 and 2021, nor for
+    municipalities merged since. Status: open; check on the full panel.
