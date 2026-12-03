@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pandas as pd
@@ -32,10 +33,18 @@ ROOT = Path(__file__).resolve().parents[1]
 ZIPS = {"Schemi di bilancio": "schemi", "Piano degli indicatori": "indicatori"}
 
 
+def fetch(raw: Path, year: int, region: str) -> dict[str, Path]:
+    files = {}
+    for name, url in bdap.documents(year, region).items():
+        files[ZIPS[name]] = bdap.download(url, raw / str(year) / f"{region}_{ZIPS[name]}.zip")
+    return files
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--years", type=int, nargs="+", default=list(bdap.YEARS))
     parser.add_argument("--regions", nargs="+", default=list(bdap.REGIONS))
+    parser.add_argument("--workers", type=int, default=4, help="regions downloaded at once")
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data")
     args = parser.parse_args()
 
@@ -47,15 +56,16 @@ def main() -> None:
     for year in args.years:
         frames: dict[str, list[pd.DataFrame]] = {t: [] for t in bdap.TABLES}
         complete = True
+        # Downloads are the slow part (about 100 KB/s a connection through the
+        # container's proxy), so a few regions are fetched at once; tables are
+        # then read one region at a time.
+        started = time.monotonic()
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
+            pending = {r: pool.submit(fetch, raw, year, r) for r in args.regions}
         for region in args.regions:
             key = f"{year}/{region}"
-            started = time.monotonic()
             try:
-                files = {}
-                for name, url in bdap.documents(year, region).items():
-                    short = ZIPS[name]
-                    path = raw / str(year) / f"{region}_{short}.zip"
-                    files[short] = bdap.download(url, path)
+                files = pending[region].result()
                 entry = {"bytes": {k: p.stat().st_size for k, p in files.items()}, "tables": {}}
                 for table in bdap.TABLES:
                     source = files["indicatori" if table == "indicatori" else "schemi"]
@@ -66,7 +76,6 @@ def main() -> None:
                         "rows": len(frame),
                         "municipalities": int(frame["istat_code"].nunique()),
                     }
-                entry["seconds"] = round(time.monotonic() - started, 1)
             except Exception as exc:  # noqa: BLE001 - recorded in the manifest, run goes on
                 complete = False
                 entry = {"error": repr(exc)}
@@ -74,6 +83,7 @@ def main() -> None:
             manifest_path.write_text(json.dumps(manifest, indent=1, ensure_ascii=False))
             status = entry.get("error") or entry["tables"]["spese"]["municipalities"]
             print(f"{key}: {status}", flush=True)
+        print(f"{year}: {time.monotonic() - started:.0f} s", flush=True)
 
         # A run over some regions only is kept apart from the whole year's file.
         suffix = "" if set(args.regions) == set(bdap.REGIONS) else "_subset"
