@@ -19,9 +19,10 @@ ISTAT code). The crosswalk matches, in order:
 
 The Ministry of the Interior's finloc code carries the ISTAT region code in
 its second and third digits ("1070340250": region 07, Liguria). Checked on
-2026-10-01 against the 7,387 OpenBilanci rows that match on name and province
+2026-12-03 against the 7,480 OpenBilanci rows that match on name and province
 and have a finloc code: 7 disagree, consistent with the few municipalities
 that changed region; `finloc_region` is therefore a usable region source.
+(The first check, 7,387 rows, missed Naples' municipalities: AUDIT 14.)
 
 A source row that matches nothing is most often a municipality abolished by a
 merger; it stays unmatched, with `match = None`, and is counted, never guessed.

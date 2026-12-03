@@ -36,10 +36,11 @@ data is not committed.
   random sample of 15 municipalities for 2019 (`scripts/fetch_openbilanci.py
   --sample 15 --years 2019`), 14 had accounts, each with the same 39 revenue
   and 367 expenditure nodes (31 and 272 leaves); one answered `null`.
-- Crosswalk to ISTAT codes (same script): 7,609 territories match on name and
-  province, 247 on a unique name within the same region, 1 on the first part
-  of a bilingual name; 370 match nothing, mostly municipalities abolished by
-  mergers (AUDIT item 9).
+- Crosswalk to ISTAT codes (same script), recomputed 2026-12-03 after AUDIT 14:
+  7,702 territories match on name and province, 155 on a unique name within the
+  same region, 1 on the first part of a bilingual name; 369 match nothing, mostly
+  municipalities abolished by mergers (AUDIT item 9). (Before the fix: 7,609,
+  247, 1 and 370.)
 - Not yet known: whether the amounts are commitments (*competenza*) or cash
   (*cassa*) (AUDIT item 10). Licence CC BY-NC-SA 4.0; data is not committed.
 

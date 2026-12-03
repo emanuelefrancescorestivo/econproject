@@ -52,4 +52,5 @@ is found, before or with the fix.
     Napoli failed to match while building the dismissals list. The OpenBilanci
     crosswalk counts in docs/DATA.md (7,609 / 247 / 1 / 370) were computed with
     the defect and must be recomputed. Fixed (`keep_default_na=False`) with a
-    test. Status: fixed; counts to recompute.
+    test. Recomputed the same day: 7,702 / 155 / 1 / 369, and the finloc region
+    check on 7,480 rows (7 disagree). Status: fixed.
