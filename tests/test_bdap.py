@@ -1,0 +1,66 @@
+import io
+import math
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from itcorr.sources import bdap
+
+ZIP = Path(__file__).parent / "fixtures" / "bdap_rendiconto_2019_madeup.zip"
+
+
+def test_member_keeps_similar_names_apart():
+    names = zipfile.ZipFile(ZIP).namelist()
+    assert bdap.member(names, 2019, "spese") == "2019_Rendiconto SDB Spese_CALABRIA.csv"
+    with pytest.raises(KeyError):
+        bdap.member(names, 2018, "spese")
+
+
+def test_read_table_keeps_municipalities_and_builds_istat_codes():
+    frame = bdap.read_table(ZIP, 2019, "spese")
+    assert frame.istat_code.tolist() == ["078001", "078001"]  # the province row is dropped
+    assert frame.year.unique().tolist() == [2019]
+    assert frame["Impegni"].iloc[0] == pytest.approx(1000.5)
+    assert math.isnan(frame["Impegni"].iloc[1])  # an empty amount is missing, not zero
+    assert frame["Codice Missione Arconet"].iloc[0] == "10"  # codes stay text
+    assert not any(c.startswith("Unnamed") for c in frame.columns)
+
+
+def test_read_table_falls_back_to_cp1252():
+    frame = bdap.read_table(ZIP.read_bytes(), 2019, "indicatori")
+    assert frame["Descrizione Comune"].iloc[0] == "CITTÀ"
+    assert frame["Indicatore Tutte Le Missioni"].iloc[0] == pytest.approx(14.68)
+    assert frame["Definizione Indicatore Sintetico 2)a"].iloc[0] == "Rigidità / entrate"
+
+
+def test_documents_url_encodes_region_names():
+    url = bdap.documents_url(2019, "VALLE D_AOSTA_VALLEE D_AOSTE")
+    assert url.endswith("type=Rendiconto&year=2019&country=VALLE+D_AOSTA_VALLEE+D_AOSTE")
+
+
+class _Answer(io.BytesIO):
+    status = 206
+
+    def __init__(self, body, total):
+        super().__init__(body)
+        self.headers = {"Content-Range": f"bytes 0-0/{total}"}
+
+
+def test_download_resumes_in_ranges(tmp_path, monkeypatch):
+    payload = bytes(range(256)) * 10
+    calls = []
+
+    def fake_get(url, headers=None, timeout=120.0):
+        start, end = (int(x) for x in headers["Range"].removeprefix("bytes=").split("-"))
+        calls.append(start)
+        if len(calls) == 2:
+            raise ConnectionResetError("reset")  # one dropped connection, retried
+        return _Answer(payload[start : end + 1], len(payload))
+
+    monkeypatch.setattr(bdap, "_get", fake_get)
+    monkeypatch.setattr(bdap.time, "sleep", lambda s: None)
+    out = bdap.download("https://example.invalid/f.zip", tmp_path / "f.zip", chunk=1000)
+    assert out.read_bytes() == payload
+    assert calls == [0, 1000, 1000, 2000]
+    assert bdap.download("https://example.invalid/f.zip", out) == out  # already there

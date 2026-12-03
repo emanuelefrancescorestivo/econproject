@@ -8,3 +8,7 @@ Small excerpts of real public data, trimmed for tests. Do not edit by hand.
   Locale, via OpenBilanci (Fondazione Openpolis, Depp Srl). Licence: CC BY-NC-SA 4.0.
 - `istat_sample.csv`: the header and six rows of ISTAT's "Elenco comuni
   italiani", downloaded from www.istat.it on 2026-10-01, Latin-1 as published.
+- `bdap_rendiconto_2019_madeup.zip`: **made up**. Three members laid out as
+  OpenBDAP's year-end accounts zips are (the header of "Rendiconto SDB Spese"
+  copied from the 2019 file, trimmed), with invented entities, codes and
+  amounts; the indicators member is cp1252, as the real one is.
