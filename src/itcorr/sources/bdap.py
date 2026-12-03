@@ -97,7 +97,7 @@ def documents(year: int, region: str) -> dict[str, str]:
     return {item["Name"]: BASE + urllib.parse.quote(item["Url"]) for item in items}
 
 
-def download(url: str, path: str | Path, chunk: int = 2 * 1024 * 1024, retries: int = 6) -> Path:
+def download(url: str, path: str | Path, chunk: int = 2 * 1024 * 1024, retries: int = 10) -> Path:
     """Fetch `url` to `path` in byte ranges, resuming a `.part` file; skip if done."""
     path = Path(path)
     if path.exists():
@@ -120,7 +120,9 @@ def download(url: str, path: str | Path, chunk: int = 2 * 1024 * 1024, retries: 
             except (OSError, http.client.HTTPException):  # resets and short reads alike
                 if attempt == retries - 1:
                     raise
-                time.sleep(2**attempt)
+                # The server sometimes sends nothing for 11 s, and the container's
+                # proxy then closes the tunnel: wait longer each time, up to a minute.
+                time.sleep(min(2**attempt, 60))
         with part.open("ab") as out:
             out.write(body)
     part.rename(path)
