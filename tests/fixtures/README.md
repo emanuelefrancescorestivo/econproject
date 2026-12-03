@@ -6,7 +6,7 @@ Small excerpts of real public data, trimmed for tests. Do not edit by hand.
   descendants) of Genova's 2019 harmonised expenditure accounts, downloaded
   from openbilanci.it on 2026-10-01. Source: Ministry of the Interior, Finanza
   Locale, via OpenBilanci (Fondazione Openpolis, Depp Srl). Licence: CC BY-NC-SA 4.0.
-- `istat_sample.csv`: the header and six rows of ISTAT's "Elenco comuni
+- `istat_sample.csv`: the header and seven rows (Marano di Napoli added with AUDIT 14) of ISTAT's "Elenco comuni
   italiani", downloaded from www.istat.it on 2026-10-01, Latin-1 as published.
 - `bdap_rendiconto_2019_madeup.zip`: **made up**. Three members laid out as
   OpenBDAP's year-end accounts zips are (the header of "Rendiconto SDB Spese"

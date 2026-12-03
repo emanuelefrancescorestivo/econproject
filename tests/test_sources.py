@@ -121,3 +121,8 @@ def test_fetch_accounts_records_missing_accounts(tmp_path, tree):
     assert out.loc[out["error"].notna(), ["section", "error"]].values.tolist() == [
         ["entrate", "no data"]
     ]
+
+
+def test_naples_abbreviation_is_not_read_as_missing(istat):
+    marano = istat.set_index("istat_code").loc["063041"]
+    assert marano.prov == "NA"

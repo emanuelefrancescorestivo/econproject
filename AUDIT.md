@@ -46,3 +46,10 @@ is found, before or with the fix.
     ISTAT's current list for all 404 Calabrian municipalities in 2019. Not yet
     checked for Sardinia, whose provinces were redrawn in 2016 and 2021, nor for
     municipalities merged since. Status: open; check on the full panel.
+14. **Naples read as missing.** `load_municipalities` let pandas read the
+    province abbreviation "NA" (Naples) as a missing value, so the 92
+    municipalities of Naples had no province: found 2026-12-03 when Marano di
+    Napoli failed to match while building the dismissals list. The OpenBilanci
+    crosswalk counts in docs/DATA.md (7,609 / 247 / 1 / 370) were computed with
+    the defect and must be recomputed. Fixed (`keep_default_na=False`) with a
+    test. Status: fixed; counts to recompute.

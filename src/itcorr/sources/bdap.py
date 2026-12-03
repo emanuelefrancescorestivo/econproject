@@ -33,6 +33,7 @@ What was verified on 2026-12-03, by requesting the endpoints below:
 
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import time
@@ -116,7 +117,7 @@ def download(url: str, path: str | Path, chunk: int = 2 * 1024 * 1024, retries: 
                     total = int(response.headers["Content-Range"].rsplit("/", 1)[1])
                     body = response.read()
                 break
-            except OSError:
+            except (OSError, http.client.HTTPException):  # resets and short reads alike
                 if attempt == retries - 1:
                     raise
                 time.sleep(2**attempt)

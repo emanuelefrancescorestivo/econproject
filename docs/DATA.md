@@ -76,8 +76,14 @@ on a sample first, then with an LLM validated against the hand-coded sample.
   dell'Interno).
 - Election results: Eligendo / historical election archive (Ministero dell'Interno).
 - Population, demographics: ISTAT. Taxable income by municipality: MEF.
-- Mafia-related council dismissals (art. 143 TUEL): used as a covariate and a
-  robustness label, not as the main label.
+- Mafia-related council dismissals (art. 143 TUEL), 2016-2025: **built**,
+  `data/labels/dismissals_art143_2016_2025.csv` by `scripts/build_dismissals.py`,
+  from the Interior Minister's yearly reports to Parliament (PDFs on interno.gov.it
+  and dait.interno.gov.it, reachable from the container). 134 dismissals of 128
+  municipalities; every year's count equals the count its report states. Four
+  corrections and one unresolved date are listed in the script with their
+  evidence. The label of the warm-up replication (ROADMAP step 2) and a
+  covariate of the main one.
 
 ## Domains to allow in the cloud environment
 

@@ -65,7 +65,8 @@ def _first_part(name: str) -> str:
 
 def load_municipalities(path: str | Path) -> pd.DataFrame:
     """Read ISTAT's list into istat_code, name_it, name_full, prov, region, macro_area."""
-    raw = pd.read_csv(path, sep=";", encoding="latin-1", dtype=str)
+    # keep_default_na=False: Naples' abbreviation "NA" is otherwise read as missing.
+    raw = pd.read_csv(path, sep=";", encoding="latin-1", dtype=str, keep_default_na=False)
     raw.columns = [c.strip() for c in raw.columns]
     missing = set(_COLUMNS) - set(raw.columns)
     if missing:

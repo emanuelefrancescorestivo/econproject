@@ -17,6 +17,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5"]
+labels = ["pypdf>=4"]  # scripts/build_dismissals.py reads the reports
 
 [tool.setuptools.packages.find]
 where = ["src"]

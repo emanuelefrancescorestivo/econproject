@@ -64,3 +64,23 @@ def test_download_resumes_in_ranges(tmp_path, monkeypatch):
     assert out.read_bytes() == payload
     assert calls == [0, 1000, 1000, 2000]
     assert bdap.download("https://example.invalid/f.zip", out) == out  # already there
+
+
+def test_download_retries_a_short_read(tmp_path, monkeypatch):
+    import http.client
+
+    payload = b"x" * 300
+    state = {"calls": 0}
+
+    def fake_get(url, headers=None, timeout=120.0):
+        state["calls"] += 1
+        if state["calls"] == 1:
+            raise http.client.IncompleteRead(b"x", 10)  # what Piemonte 2016 raised
+        start, end = (int(x) for x in headers["Range"].removeprefix("bytes=").split("-"))
+        return _Answer(payload[start : end + 1], len(payload))
+
+    monkeypatch.setattr(bdap, "_get", fake_get)
+    monkeypatch.setattr(bdap.time, "sleep", lambda s: None)
+    assert (
+        bdap.download("https://example.invalid/g.zip", tmp_path / "g.zip").read_bytes() == payload
+    )
