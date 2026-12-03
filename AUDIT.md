@@ -63,4 +63,8 @@ is found, before or with the fix.
     A dismissed council, or one in financial distress, may file late or not at
     all, so dropping municipality-years without accounts could drop positives
     selectively. Before modelling: tabulate filing against dismissal and treat
-    "no accounts filed" as information, not as a row to delete. Status: open.
+    "no accounts filed" as information, not as a row to delete. Measured by
+    `scripts/warmup_dismissals.py`: 0.929 of the councils dismissed 2017-2025
+    had filed the previous year's accounts, against 0.986 of all
+    municipality-years; the warm-up drops the rest, positives included.
+    Status: open; a "not filed" row with its own indicator is the next step.
