@@ -54,3 +54,10 @@ is found, before or with the fix.
     the defect and must be recomputed. Fixed (`keep_default_na=False`) with a
     test. Recomputed the same day: 7,702 / 155 / 1 / 369, and the finloc region
     check on 7,480 rows (7 disagree). Status: fixed.
+15. **Missing accounts may not be missing at random.** Sicily's municipalities
+    with accounts fall from 384 (2019) to 282 (2025), Calabria's from 404 to 368,
+    and the regions with the most dismissals are the ones with the most gaps.
+    A dismissed council, or one in financial distress, may file late or not at
+    all, so dropping municipality-years without accounts could drop positives
+    selectively. Before modelling: tabulate filing against dismissal and treat
+    "no accounts filed" as information, not as a row to delete. Status: open.

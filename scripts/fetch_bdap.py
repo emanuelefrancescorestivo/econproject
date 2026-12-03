@@ -99,5 +99,20 @@ def main() -> None:
             print(f"{year}: incomplete, run again to resume", flush=True)
 
 
+def summary(manifest: dict) -> str:
+    """Municipalities per year in the spending table, as docs/DATA.md quotes them."""
+    years: dict[str, dict[str, int]] = {}
+    for key, entry in manifest.items():
+        year, region = key.split("/", 1)
+        if "tables" in entry:
+            years.setdefault(year, {})[region] = entry["tables"]["spese"]["municipalities"]
+    lines = [
+        f"{y}: {sum(r.values())} municipalities in {len(r)} regions"
+        for y, r in sorted(years.items())
+    ]
+    return "\n".join(lines)
+
+
 if __name__ == "__main__":
     main()
+    print(summary(json.loads((ROOT / "data/interim/bdap/manifest.json").read_text())))

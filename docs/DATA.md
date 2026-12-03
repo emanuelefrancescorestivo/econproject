@@ -18,6 +18,18 @@ A row is "verified" only after a file has been opened and its schema recorded he
 
 ## OpenBDAP, as verified
 
+Downloaded 2026-12-03 (`scripts/fetch_bdap.py`, three passes; it prints this
+count at the end): municipalities with a spending table, per year.
+
+| year | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| municipalities | 7,602 | 7,773 | 7,679 | 7,887 | 7,879 | 7,877 | 7,863 | 7,833 | 7,808 | 7,683 |
+
+Gaps worth knowing: Valle d'Aosta has 1 municipality in 2016 and 67 to 74
+after; Sicily falls from 384 (2019) to 282 (2025) and Calabria from 404 (2019)
+to 368 (2025), late or missing filings (AUDIT 15). 4.7 GB of zips, 1.1 GB of
+extracted tables, all under data/ and not committed.
+
 See the docstring of `itcorr.sources.bdap` for the details checked: two zips per
 region and year (accounts 16.8 MB and indicators 3.8 MB for Calabria 2019), 96
 and 16 members, semicolon CSVs in UTF-8 or cp1252, municipalities as entity type
