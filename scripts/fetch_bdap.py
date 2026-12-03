@@ -34,6 +34,9 @@ ZIPS = {"Schemi di bilancio": "schemi", "Piano degli indicatori": "indicatori"}
 
 
 def fetch(raw: Path, year: int, region: str) -> dict[str, Path]:
+    files = {short: raw / str(year) / f"{region}_{short}.zip" for short in ZIPS.values()}
+    if all(path.exists() for path in files.values()):  # done before: no need to ask the portal
+        return files
     files = {}
     for name, url in bdap.documents(year, region).items():
         files[ZIPS[name]] = bdap.download(url, raw / str(year) / f"{region}_{ZIPS[name]}.zip")

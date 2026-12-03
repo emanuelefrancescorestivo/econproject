@@ -90,10 +90,30 @@ def _get(url: str, headers: dict[str, str] | None = None, timeout: float = 120.0
     return urllib.request.urlopen(request, timeout=timeout)
 
 
-def documents(year: int, region: str) -> dict[str, str]:
+def _retrying(call, retries: int):
+    """Run `call` until it returns, on resets and short reads.
+
+    The server sometimes sends nothing for 11 s, and the container's proxy then
+    closes the tunnel: wait longer each time, up to a minute.
+    """
+    for attempt in range(retries):
+        try:
+            return call()
+        except (OSError, http.client.HTTPException):
+            if attempt == retries - 1:
+                raise
+            time.sleep(min(2**attempt, 60))
+    raise AssertionError("unreachable")
+
+
+def documents(year: int, region: str, retries: int = 10) -> dict[str, str]:
     """{"Schemi di bilancio": absolute url, "Piano degli indicatori": absolute url}."""
-    with _get(documents_url(year, region)) as response:
-        items = json.loads(response.read().decode("utf-8"))
+
+    def ask():
+        with _get(documents_url(year, region)) as response:
+            return json.loads(response.read().decode("utf-8"))
+
+    items = _retrying(ask, retries)
     return {item["Name"]: BASE + urllib.parse.quote(item["Url"]) for item in items}
 
 
@@ -109,20 +129,14 @@ def download(url: str, path: str | Path, chunk: int = 2 * 1024 * 1024, retries: 
         done = part.stat().st_size if part.exists() else 0
         if total is not None and done >= total:
             break
-        for attempt in range(retries):
-            try:
-                with _get(url, {"Range": f"bytes={done}-{done + chunk - 1}"}) as response:
-                    if response.status != 206:
-                        raise OSError(f"expected a partial answer, got HTTP {response.status}")
-                    total = int(response.headers["Content-Range"].rsplit("/", 1)[1])
-                    body = response.read()
-                break
-            except (OSError, http.client.HTTPException):  # resets and short reads alike
-                if attempt == retries - 1:
-                    raise
-                # The server sometimes sends nothing for 11 s, and the container's
-                # proxy then closes the tunnel: wait longer each time, up to a minute.
-                time.sleep(min(2**attempt, 60))
+
+        def chunk_from(start=done):
+            with _get(url, {"Range": f"bytes={start}-{start + chunk - 1}"}) as response:
+                if response.status != 206:
+                    raise OSError(f"expected a partial answer, got HTTP {response.status}")
+                return int(response.headers["Content-Range"].rsplit("/", 1)[1]), response.read()
+
+        total, body = _retrying(chunk_from, retries)
         with part.open("ab") as out:
             out.write(body)
     part.rename(path)

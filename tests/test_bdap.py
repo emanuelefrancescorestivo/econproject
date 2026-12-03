@@ -84,3 +84,20 @@ def test_download_retries_a_short_read(tmp_path, monkeypatch):
     assert (
         bdap.download("https://example.invalid/g.zip", tmp_path / "g.zip").read_bytes() == payload
     )
+
+
+def test_documents_retries_the_listing(monkeypatch):
+    listing = b'[{"Name":"Schemi di bilancio","Url":"/Datasets_FET/Rendiconto/2016/a b.zip"}]'
+    state = {"calls": 0}
+
+    def fake_get(url, headers=None, timeout=120.0):
+        state["calls"] += 1
+        if state["calls"] == 1:
+            raise ConnectionResetError("reset")  # what lost Basilicata 2016 on the second pass
+        return io.BytesIO(listing)
+
+    monkeypatch.setattr(bdap, "_get", fake_get)
+    monkeypatch.setattr(bdap.time, "sleep", lambda s: None)
+    found = bdap.documents(2016, "Basilicata")
+    assert found == {"Schemi di bilancio": bdap.BASE + "/Datasets_FET/Rendiconto/2016/a%20b.zip"}
+    assert state["calls"] == 2
