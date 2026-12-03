@@ -101,3 +101,25 @@ def test_documents_retries_the_listing(monkeypatch):
     found = bdap.documents(2016, "Basilicata")
     assert found == {"Schemi di bilancio": bdap.BASE + "/Datasets_FET/Rendiconto/2016/a%20b.zip"}
     assert state["calls"] == 2
+
+
+def test_harmonise_codes_repairs_stale_sardinian_codes():
+    import pandas as pd
+
+    istat = pd.DataFrame(
+        {
+            "istat_code": ["095044", "091077"],
+            "name_it": ["Ruinas", "Orune"],
+            "region_code": ["20", "20"],
+        }
+    )
+    frame = pd.DataFrame(
+        {
+            "istat_code": ["115051", "095044", "999999"],
+            "Descrizione Comune": ["RUINAS", "RUINAS", "NOWHERE"],
+            "Codice Regione": ["20", "20", "20"],
+        }
+    )
+    out = bdap.harmonise_codes(frame, istat)
+    assert out.istat_code.tolist() == ["095044", "095044", "999999"]
+    assert out.code_matched.tolist() == [True, True, False]

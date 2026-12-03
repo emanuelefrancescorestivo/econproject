@@ -181,3 +181,28 @@ def read_table(source: str | Path | bytes, year: int, table: str, entity: str = 
     )
     frame.insert(1, "year", year)
     return frame.reset_index(drop=True)
+
+
+def harmonise_codes(frame: pd.DataFrame, istat: pd.DataFrame) -> pd.DataFrame:
+    """Replace ISTAT codes that ISTAT's current list does not know.
+
+    Found on the full panel (AUDIT 13): every Sardinian municipality carries the
+    pre-reform province codes 112 to 119, so province + municipality code is
+    not an ISTAT code there. Such a row is matched by its name within its
+    region (OpenBDAP's region code is ISTAT's); a name unique in the region
+    gets that region's code, anything else keeps its code and `code_matched`
+    False. Rows whose code ISTAT knows are left alone.
+    """
+    from itcorr.sources.istat import normalise
+
+    known = set(istat["istat_code"])
+    names = istat.assign(key=istat["name_it"].map(normalise) + "|" + istat["region_code"])
+    unique = names.drop_duplicates("key", keep=False).set_index("key")["istat_code"]
+    out = frame.copy()
+    region = out["Codice Regione"].astype(str).str.zfill(2)
+    stale = ~out["istat_code"].isin(known)
+    keys = out.loc[stale, "Descrizione Comune"].map(normalise) + "|" + region[stale]
+    found = keys.map(unique)
+    out.loc[found.dropna().index, "istat_code"] = found.dropna()
+    out["code_matched"] = out["istat_code"].isin(known)
+    return out

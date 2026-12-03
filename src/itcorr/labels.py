@@ -119,3 +119,47 @@ def build_panel_labels(
                 label.loc[key] = 1.0
 
     return label.rename("label").reset_index()
+
+
+def dismissal_targets(
+    index: pd.DataFrame,
+    dismissals: pd.DataFrame,
+    *,
+    horizon: int = 1,
+    commission_months: int = 24,
+    last_known_year: int | None = None,
+) -> pd.Series:
+    """Forecast target for the warm-up replication on mafia dismissals.
+
+    For a municipality-year (i, t) with accounts, the target is 1 if i's council
+    is dismissed (decree dated) in year t + `horizon`, else 0. Chosen over the
+    papers' "every year of the dismissed council's term", which needs election
+    dates the development container could not reach, and because a risk score
+    is used the same way: this year's accounts, next year's decision.
+
+    Set to missing (not 0):
+    - years when a commission rather than a council ran the municipality: from
+      a decree's year to `commission_months` later (18 months, often extended by
+      6, art. 143 c. 10), as their accounts are not the council's;
+    - targets beyond the last year the dismissals list covers.
+
+    `index` has `istat_code` and `year`; `dismissals` has `istat_code` and
+    `dpr_date` (dates). Dismissals before the list's first year are unknown, so
+    commissions they started are not excluded (stated in AUDIT).
+    """
+    decrees = dismissals.assign(dpr_date=pd.to_datetime(dismissals["dpr_date"]))
+    last = last_known_year if last_known_year is not None else int(decrees.dpr_date.dt.year.max())
+    target = pd.Series(0.0, index=index.index)
+    by_code = decrees.groupby("istat_code")["dpr_date"].apply(list).to_dict()
+    for row, code, year in zip(index.index, index["istat_code"], index["year"], strict=True):
+        if year + horizon > last:
+            target[row] = float("nan")
+            continue
+        for decree in by_code.get(code, []):
+            end = decree + pd.DateOffset(months=commission_months)
+            if decree.year <= year <= end.year:
+                target[row] = float("nan")
+                break
+            if decree.year == year + horizon:
+                target[row] = 1.0
+    return target.rename("target")

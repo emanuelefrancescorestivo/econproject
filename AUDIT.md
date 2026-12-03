@@ -43,9 +43,12 @@ is found, before or with the fix.
     its CKAN API reporting its database refusing connections. The OpenBDAP
     portal's bulk zips are used instead. Status: worked around.
 13. **ISTAT codes from OpenBDAP.** Province code plus municipality code matched
-    ISTAT's current list for all 404 Calabrian municipalities in 2019. Not yet
-    checked for Sardinia, whose provinces were redrawn in 2016 and 2021, nor for
-    municipalities merged since. Status: open; check on the full panel.
+    ISTAT's current list for all 404 Calabrian municipalities in 2019, but on the
+    full panel about 370 rows a year did not match: every Sardinian municipality
+    carries the pre-reform province codes 112 to 119. `bdap.harmonise_codes`
+    repairs a code ISTAT does not know by the municipality's name within its
+    region; 3 municipality-years in all stay unmatched (`scripts/build_panel.py`
+    prints the count). Status: fixed.
 14. **Naples read as missing.** `load_municipalities` let pandas read the
     province abbreviation "NA" (Naples) as a missing value, so the 92
     municipalities of Naples had no province: found 2026-12-03 when Marano di
