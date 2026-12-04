@@ -44,6 +44,7 @@ On Windows (PowerShell), call the venv interpreter directly:
 | `src/itcorr/policy.py` | Section IV: random, targeted and fair audits |
 | `src/itcorr/simulate.py` | synthetic panels with region-dependent detection |
 | `src/itcorr/sources/` | OpenBDAP accounts, OpenBilanci budgets, ISTAT list and crosswalk |
+| `docs/project_log.tex`, `.pdf` | the project so far in questions and answers |
 | `docs/ROADMAP.md` | steps, dependencies, target dates |
 | `docs/LITERATURE.md` | reading notes on the closest Italian papers |
 | `docs/CODEBOOK.md` | how a document becomes a corruption event |

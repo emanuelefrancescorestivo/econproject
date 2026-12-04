@@ -1,0 +1,408 @@
+% Project log in questions and answers, from the start to 2026-12-04.
+% Every number is taken from a file in this repository, named next to it;
+% none is typed from memory. Compile with: pdflatex project_log.tex (twice).
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\definecolor{qcolor}{RGB}{20,70,140}
+\newcommand{\Q}[1]{\par\medskip{\color{qcolor}\textbf{Q.\ #1}}\par\nopagebreak}
+\newcommand{\A}{\textit{A.}\ }
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\why}[1]{\par\textit{Why:} #1}
+\emergencystretch=3em
+
+\title{Machine-predicted corruption without random audits\\[0.3em]
+\large Project log in questions and answers, September--December 2026}
+\author{Emanuele Francesco Restivo\\\small repository \file{emanuelefrancescorestivo/econproject}}
+\date{4 December 2026}
+
+\begin{document}
+\raggedright
+\maketitle
+
+\section*{How to read this}
+Each section is one phase of the project, in the order it happened. Each
+question is one you could ask today; each answer says what was done, how,
+and why. Numbers are copied from files of the repository, named in the text;
+results on simulated data are marked \textbf{SIMULATED}. The repository's
+\file{AUDIT.md} lists every defect and open question with its status, and
+\file{docs/ROADMAP.md} the steps ahead.
+
+\tableofcontents
+\clearpage
+
+%----------------------------------------------------------------------
+\section{Where it started (30 September 2026)}
+
+\Q{What was the starting point?}
+\A The course \emph{Economics of Artificial Intelligence} asks for an essay
+(5--10 pages) that explains and evaluates how AI methods are used in a recent
+paper, with a bonus for a replication. Topic by 1 January 2027, essay by
+31 January 2027. The paper chosen: Ash, Galletta and Giommoni, ``A Machine
+Learning Approach to Analyze and Support Anticorruption Policy'',
+\emph{AEJ: Economic Policy} 17(2), 2025.
+
+\Q{What does that paper do, in one paragraph?}
+\A Brazil audits municipalities \emph{at random}. The authors train a
+gradient-boosted classifier (XGBoost) on 797 budget variables to predict the
+audit outcome (``narrow'' corruption found or not). Out of sample it reaches
+AUC 0.781. They use the predicted measure as an outcome in causal designs
+(revenue shocks, audits), and simulate targeted audits: about 80\% more
+corrupt municipalities detected for the same number of audits, or the same
+detections with 47\% fewer audits; equalising audit rates across parties
+costs almost nothing (0.868 against 0.871).
+
+\Q{What was wrong with the Gemini report you brought?}
+\A Its summary of the paper was correct, but its ``original empirical
+analysis'' was not: the table of Italian results (Table 3) said it came from a
+\emph{simulated database}, and the SHAP findings that followed were never
+computed. Using them would have meant reporting invented results. It also
+recommended SMOTE, which distorts predicted probabilities
+(van den Goorbergh et al., JAMIA 2022), while the paper's policy simulation
+reads predictions as probabilities.
+\why{in a project about evidence, a fabricated number is the one mistake that
+cannot be repaired later.}
+
+\Q{Is ``Ash et al.\ applied to Italy'' new?}
+\A No. Three papers already predict Italian municipal outcomes with machine
+learning: Campedelli, Daniele and Le Moglie (CEPR DP 19322, 2024) and Iezzi
+and Pauselli (UIF, Quaderno 27, 2025) predict councils dismissed for mafia
+infiltration; de Blasio, D'Ignazio and Letta (\emph{Technological Forecasting
+and Social Change} 184, 2022) predict corruption crimes from police records.
+
+\Q{Then what is the contribution?}
+\A The one thing Italy lacks: random audits. Every Italian label is the end of
+a \emph{detection} process (prosecutors, prefects, the press). A model trained
+on detected cases can learn \emph{where the state looks} instead of \emph{who
+is corrupt}. The project asks how much of what such a model learns is
+corruption and how much is detection, and whether the paper's validation and
+policy conclusions survive when labels are not random.
+\why{it turns the obvious weakness of a copy into the research question.}
+
+\Q{Essay or research project, and which label?}
+\A You chose a research project, with a label as close to the paper's as Italy
+allows: corruption offences (peculato, concussione, corruzione, induzione
+indebita, traffico di influenze, turbativa d'asta) dated to the years of the
+conduct, the analogue of ``the budget years the auditors examined''
+(\file{docs/CODEBOOK.md}). Mafia dismissals became the public label of a
+warm-up step.
+
+\Q{Where does the code live?}
+\A Creating a private repository from here was refused by GitHub (HTTP 403);
+you created \file{econproject} and the work was pushed there. (The other
+repository in these sessions, the study planner, is a separate project.)
+
+%----------------------------------------------------------------------
+\section{The scaffold (30 September)}
+
+\Q{What was built before any data?}
+\A The whole pipeline of the paper, tested on synthetic data
+(\file{src/itcorr/}):
+\begin{itemize}
+\item \file{labels.py}: events to municipality-year labels with three states,
+  1, 0 and \emph{unlabelled}. Absence of a detected case is not honesty, so
+  turning unlabelled rows into zeros must be asked for explicitly.
+\item \file{splits.py}: the paper's random split by row, a split that keeps
+  each municipality on one side (\emph{group}), and a \emph{temporal} split.
+\item \file{models.py}: XGBoost with the paper's 288-cell grid and nested
+  cross-validation, and its baselines (OLS, Lasso, elastic-net logit).
+\item \file{metrics.py}: the paper's metrics plus those rare events need:
+  average precision, precision and recall in the top $k$, calibration.
+\item \file{policy.py}: random, targeted and ``fair'' audits, as in the
+  paper's Section IV.
+\end{itemize}
+\why{to know that every later number comes from code that was checked first.}
+
+\Q{What did the simulation show?}
+\A \textbf{SIMULATED} (\file{scripts/selective\_labels\_sim.py}, five seeds).
+Same true corruption, two detection regimes. When detection is uniform (as
+with a lottery), AUC against detected labels is 0.783 and against true
+corruption 0.820. When detection differs by region and budgets reveal the
+region, AUC against detected labels \emph{rises} to 0.841 while AUC against
+true corruption \emph{falls} to 0.727; a model of the region alone reaches
+0.725. The number a researcher can measure moves the wrong way.
+
+%----------------------------------------------------------------------
+\section{First data and the literature (1 October)}
+
+\Q{Which sources could be reached?}
+\A From the cloud container, some Italian sites refuse connections whatever
+the settings (the Interior Ministry's local-finance and election pages, ANAC,
+the Supreme Court archive). OpenBilanci and ISTAT worked. OpenBilanci serves
+each municipality's harmonised accounts (2016--2022) as JSON; a sample of 15
+municipalities for 2019 gave 14 with the same 406 items (39 revenue, 367
+spending nodes). (\file{docs/DATA.md})
+
+\Q{How are municipalities matched across sources?}
+\A By ISTAT code. OpenBilanci gives names and provinces, so a crosswalk
+matches name and province, then a bilingual name's first part, then a name
+unique in Italy \emph{and} in the same region. The region check was added
+after the rule mapped Calliano (AT), since renamed, onto Calliano (TN)
+(\file{AUDIT.md} item 11).
+
+\Q{What did Iezzi and Pauselli (UIF 2025) actually do?}
+\A Read in full (\file{docs/LITERATURE.md}). XGBoost on the 2016--2021 BDAP
+accounts; test AUC 98.22\%. They name the problem of undetected positives and
+answer it by drawing negatives \emph{only from provinces with few firms linked
+to organised crime}. That removes the negatives a model most needs to tell
+apart from the positives: how well it discriminates \emph{within} the affected
+areas is untested by design. Their scores come from a model trained on
+replicated positives (1:1), so they are not probabilities.
+
+\Q{And Campedelli, Daniele and Le Moglie (2024)?}
+\A Read in full. The label covers every year of a dismissed council's term;
+municipality-years are split at random (the same term on both sides of the
+split); models are selected on test-set recall; ADASYN oversampling. Recall
+0.96, AUC 0.92, precision 0.06. Mean predicted risk 0.15 against a base rate
+of 0.83\%. Their own robustness tables: without regional dummies AUC falls from
+0.922 to 0.861; within dismissed municipalities only (which years), AUC about
+0.62. ``Where'' is easy, ``when'' is hard.
+
+\Q{What is still unread?}
+\A De Blasio et al.\ (2022): the journal version is paywalled; a working-paper
+version (Sapienza DISS WP 16/2020) is free but must be downloaded from your
+computer (\file{AUDIT.md} item 1).
+
+\Q{What happened between 1 October and 2 December?}
+\A Nothing on the project: the roadmap's October targets slipped. In early
+December the sessions turned to the Whiteshield application (Section~8), then
+back to the data.
+
+%----------------------------------------------------------------------
+\section{The budget panel (3 December)}
+
+\Q{Where do the budgets come from now?}
+\A From OpenBDAP (Ministry of Economy and Finance), the source the UIF paper
+used. The BDAP open-data catalogue was down at its source (HTTP 500, its own
+database refusing connections; \file{AUDIT.md} item 12), but the OpenBDAP
+portal publishes one zip per region and year, 2016--2025, with every
+municipality's harmonised accounts and the 55 synthetic indicators.
+(\file{src/itcorr/sources/bdap.py})
+
+\Q{Why was downloading slow, and how was it solved?}
+\A The server sometimes sends nothing for about 11 seconds and the container's
+proxy then closes the connection. The loader downloads in 2\,MB ranges,
+resumes partial files, retries with growing waits, and fetches four regions at
+once. Three passes recovered every region of every year.
+\why{a resumable download turns a fragile source into a reproducible one.}
+
+\Q{How complete is the panel?}
+\A Municipalities with a spending table, per year
+(\file{scripts/fetch\_bdap.py} prints it):
+
+\begin{center}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+Year & 2016 & 2017 & 2018 & 2019 & 2020 & 2021 & 2022 & 2023 & 2024 & 2025\\
+\midrule
+Municipalities & 7,602 & 7,773 & 7,679 & 7,887 & 7,879 & 7,877 & 7,863 & 7,833 & 7,808 & 7,683\\
+\bottomrule
+\end{tabular}
+\end{center}
+4.7\,GB of zips and 1.1\,GB of tables, kept out of the repository because the
+portal's licence was not found.
+
+\Q{What went wrong with municipality codes, and how was it fixed?}
+\A Two defects, both now fixed with tests:
+\begin{itemize}
+\item pandas read Naples' province abbreviation ``NA'' as a missing value, so
+  the 92 municipalities of Naples lost their province in the crosswalk. Found
+  when Marano di Napoli would not match. The crosswalk counts were recomputed:
+  7,702 matched on name and province (7,609 before), 155 on a unique name in
+  the region (247), 369 unmatched (370). (\file{AUDIT.md} item 14)
+\item Every Sardinian municipality carries pre-reform province codes in
+  OpenBDAP, about 370 rows a year. They are repaired by name within the region;
+  3 municipality-years stay unmatched. (\file{AUDIT.md} item 13)
+\end{itemize}
+
+\Q{Which features does the model see?}
+\A 501 columns for 77,884 municipality-years (\file{src/itcorr/features.py},
+\file{scripts/build\_panel.py}): each mission-programme-title cell's share of
+total commitments, each revenue type's share of assessed revenue, collection
+efficiency by revenue title, log totals, and the 55 synthetic indicators.
+\why{shares rather than per-capita amounts because the tables carry no
+population; commitments rather than payments because they are what the council
+decided that year, as in the UIF paper.}
+
+%----------------------------------------------------------------------
+\section{The list of dismissed councils (3 December)}
+
+\Q{Where does the list come from?}
+\A From the Interior Minister's yearly reports to Parliament on dismissed
+councils (PDFs reachable from the container). \file{scripts/build\_dismissals.py}
+reads each year's list, attaches ISTAT codes, and refuses to write unless every
+year's count equals the count the report states in words.
+
+\Q{What does it contain?}
+\A 134 dismissals of 128 municipalities, 2016--2025
+(\file{data/labels/dismissals\_art143\_2016\_2025.csv}), by year:
+
+\begin{center}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+Year & 2016 & 2017 & 2018 & 2019 & 2020 & 2021 & 2022 & 2023 & 2024 & 2025\\
+\midrule
+Dismissals & 8 & 21 & 23 & 19 & 11 & 14 & 11 & 9 & 8 & 10\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Four printing errors are corrected with their evidence (two missing province
+codes, Borgetto printed ``(PR)'' instead of Palermo, Tropea printed ``(RC)''
+instead of Vibo Valentia), one spelling is aliased (Mojo/Moio Alcantara), and
+one date is left as a note (Isola di Capo Rizzuto, 14 or 24 November 2017).
+\why{a label you cannot trace back to its document is a label you cannot
+defend.}
+
+%----------------------------------------------------------------------
+\section{The warm-up replication (3 December)}
+
+\Q{What exactly was estimated?}
+\A Whether a municipality's council is dismissed next year, given this year's
+accounts (\file{labels.dismissal\_targets}); years run by a commission are
+left out. 69,875 municipality-years, 117 positives (0.17\%), 501 features.
+XGBoost with a 2-cell grid and 2 seeds, three splits, against logits on region
+or province dummies alone. (\file{scripts/warmup\_dismissals.py}; results in
+\file{docs/results/warmup\_dismissals.md}, written by the script.)
+
+\Q{What came out?}
+\A With municipalities kept apart (group split):
+
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Model & AUC & Precision, top 1\% & Recall, top 1\%\\
+\midrule
+Accounts (501 features) & 0.913 & 0.024 & 0.145\\
+Province dummies only   & 0.905 & 0.020 & 0.120\\
+Region dummies only     & 0.904 & 0.010 & 0.060\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Within-region AUC of the accounts model: 0.666 in Calabria, 0.666 in Sicily,
+0.66 in Puglia, 0.813 in Campania.
+
+\Q{What does it mean?}
+\A Nationally, almost all of the ranking is geography: the regions alone reach
+0.904 and the accounts add about 0.01. Within the regions where dismissals
+happen, the accounts discriminate only modestly. For targeting, they help
+somewhat: among the top 1\% of municipality-years, 2.4\% are dismissed the next
+year, against 2.0\% with provinces alone, about 14 times the base rate. This is
+the project's question, now measured on real data.
+
+\Q{What are its limits?}
+\A It is not comparable one-to-one with the published AUCs (0.98 and 0.92):
+the target is next year's decree rather than the council's term, every
+non-dismissed municipality is a negative (no control sample), the grid is
+small and there are only 2 seeds. And accounts are missing where risk is high:
+0.929 of the councils later dismissed had filed the previous year's accounts,
+against 0.986 of all municipality-years (\file{AUDIT.md} item 15), so dropping
+rows without accounts drops positives.
+
+%----------------------------------------------------------------------
+\section{Where we are and what comes next}
+
+\Q{Where are we against the roadmap?}
+\A Steps 0 (design), 3 (budget panel) and the first run of step 2 (warm-up on
+dismissals) are done. Step 1 (literature) misses one paper. Steps 4--5 (the
+corruption label from judgments, with a hand-coded pilot) have not started.
+The course essay is due 31 January 2027; the warm-up is already enough
+material for it if the corruption label slips.
+
+\Q{What are the next steps, in order?}
+\begin{enumerate}
+\item Keep municipality-years without accounts, with a ``not filed''
+  indicator, instead of dropping them (\file{AUDIT.md} item 15).
+\item Re-run the warm-up with the papers' own label (every year of the
+  dismissed council's term) to measure how much the row split inflates it.
+  This needs election dates, which must be downloaded from your computer.
+\item Run the full model: the paper's 288-cell grid and more seeds.
+\item Start the corruption label: explore the Court of Auditors' judgments
+  database (now reachable) and hand-code a pilot of about 200 documents.
+\end{enumerate}
+
+\Q{What is needed from you?}
+\begin{itemize}
+\item A copy of the budget data on your computer
+  (\file{.venv\textbackslash Scripts\textbackslash python scripts/fetch\_bdap.py},
+  about an hour): the cloud container is temporary.
+\item The election dates of municipal councils, downloaded from the Interior
+  Ministry's archive on your computer, for step 2.
+\item The free working paper of de Blasio et al.
+\item Time in December and January for the hand-coded pilot, with a second
+  coder.
+\end{itemize}
+
+\Q{Which decisions are still open?}
+\A Whether abuso d'ufficio stays out of the narrow label (\file{AUDIT.md}
+item 3); SHAP values next to the paper's split-count importance (item 6);
+how to map municipalities abolished by mergers (item 9).
+
+%----------------------------------------------------------------------
+\section{The Whiteshield digression (2--4 December)}
+
+\Q{What happened with the internship application?}
+\A You applied to Whiteshield's \emph{Data Science Intern -- AI Economics
+Unit} (Barcelona). The one-way video interview had three questions: why
+Whiteshield; one detailed application of AI in public policy (answered with
+ML-targeted anticorruption audits and this project's selective-labels
+problem); and a USD 100 million startup (answered with an integrity engine for
+public money, built-in random audits and sovereign deployment). On
+4 December you were invited to a first interview with their Lead Data
+Scientist on Friday 11 December 2026 at 14:00 CET, on technical knowledge, team
+fit and the internship's content.
+
+\Q{How does the project help there?}
+\A It is direct evidence for what the role asks: Python, data pipelines, REST
+sources, and AI-generated code that is reviewed, tested and owned (44 tests,
+an audit log, results written by the scripts). And it gives one concrete
+finding to discuss: a national AUC above 0.9 that is mostly geography.
+
+%----------------------------------------------------------------------
+\appendix
+\section{Repository map}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Path & Role\\
+\midrule
+\file{src/itcorr/labels.py} & events to labels; the dismissal target\\
+\file{src/itcorr/splits.py} & row, group and temporal splits\\
+\file{src/itcorr/models.py} & XGBoost, nested CV, the paper's baselines\\
+\file{src/itcorr/metrics.py} & rare-event metrics and calibration\\
+\file{src/itcorr/policy.py} & random, targeted and fair audits\\
+\file{src/itcorr/features.py} & the municipality-year features\\
+\file{src/itcorr/sources/} & OpenBDAP, OpenBilanci, ISTAT\\
+\file{scripts/fetch\_bdap.py} & download the accounts\\
+\file{scripts/build\_panel.py} & build the feature panel\\
+\file{scripts/build\_dismissals.py} & build the dismissals list\\
+\file{scripts/warmup\_dismissals.py} & the warm-up replication\\
+\file{scripts/selective\_labels\_sim.py} & the simulation (SIMULATED)\\
+\file{docs/} & design, data, codebook, literature, roadmap, results\\
+\file{AUDIT.md} & every defect and open question, with status\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Commands (Windows PowerShell)}
+\begin{verbatim}
+pip install -e ".[dev,labels]"
+.venv\Scripts\python -m pytest
+.venv\Scripts\python scripts/fetch_bdap.py          # about an hour, resumable
+.venv\Scripts\python scripts/build_panel.py
+.venv\Scripts\python scripts/build_dismissals.py
+.venv\Scripts\python scripts/warmup_dismissals.py   # about 6 minutes
+\end{verbatim}
+
+\end{document}
